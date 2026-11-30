@@ -285,7 +285,7 @@ def check_canvas_board(state, now=None):
     try:
         last_attempt = datetime.fromisoformat(state.get("canvas_login_last_finished_at") or state.get("canvas_login_last_attempt_at", ""))
         if last_attempt.tzinfo is not None and now - last_attempt < timedelta(minutes=30):
-            print("⏭ [Canvas] 마지막 로그인 시도 후 30분 미경과 → 이번 회차 건너뜀")
+            print("⏭ [Canvas] 이전 LMS 처리 종료 후 30분 미경과 → 이번 회차 건너뜀")
             return
     except (TypeError, ValueError):
         pass

@@ -65,15 +65,15 @@ def _handle_dialog(page, dialog, replace_existing):
 
 
 def _logout_canvas(session):
-    """Use Canvas's official DELETE /logout and verify the original cookie."""
+    """Use Canvas's official logout and verify the monitoring session ended."""
     headers = {"Accept": "application/json", "Origin": BASE_URL, "Referer": BASE_URL + "/"}
     token = next((cookie.value for cookie in session.cookies if cookie.name == "_csrf_token"
                   and cookie.domain.lstrip(".") == "canvas.donga.ac.kr"), None)
     if token:
         headers["X-CSRF-Token"] = unquote(token)
     try:
-        # Probe with the original cookie: clearing only the local cookie must
-        # not be mistaken for server-side session termination.
+        # Check revocation where supported. Cookie-backed Canvas deployments
+        # may instead rotate the client cookie; verify that connection too.
         with requests.Session() as probe:
             probe.cookies.update(session.cookies)
             response = session.delete(BASE_URL + "/logout", headers=headers,

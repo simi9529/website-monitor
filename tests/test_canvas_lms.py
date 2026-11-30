@@ -365,6 +365,16 @@ class LoginDiagnosticsTests(unittest.TestCase):
             factory.return_value.__enter__.return_value.get.return_value.status_code = 200
             self.assertFalse(_logout_canvas(session))
 
+    def test_cookie_backed_logout_verifies_the_current_monitoring_connection(self):
+        from canvas_sso import _logout_canvas
+        session = MagicMock()
+        session.cookies = []
+        session.delete.return_value.status_code = 302
+        session.get.return_value.status_code = 401
+        with patch('canvas_sso.requests.Session') as factory, contextlib.redirect_stdout(io.StringIO()):
+            factory.return_value.__enter__.return_value.get.return_value.status_code = 200
+            self.assertTrue(_logout_canvas(session))
+
     def test_only_authorized_school_duplicate_login_confirmation_is_accepted(self):
         from canvas_sso import _handle_dialog
         for allowed, host, kind, message, accept in [
