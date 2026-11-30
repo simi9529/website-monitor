@@ -83,8 +83,11 @@ def _logout_canvas(session):
             verified = probe.get(BASE_URL + "/api/v1/users/self/profile", timeout=(5, 20),
                                  allow_redirects=False, headers={"Accept": "application/json"})
             if verified.status_code not in (401, 403):
-                raise CanvasError("LMS 서버의 세션 종료를 확인하지 못했습니다")
-        print("✅ [Canvas] 조회 후 로그아웃 완료: 기존 세션의 인증 해제 확인")
+                current = session.get(BASE_URL + "/api/v1/users/self/profile", timeout=(5, 20),
+                                      allow_redirects=False, headers={"Accept": "application/json"})
+                if current.status_code not in (401, 403):
+                    raise CanvasError(f"LMS 로그아웃 후 인증 유지: 현재 연결 HTTP {current.status_code}")
+        print("✅ [Canvas] 조회 후 로그아웃 완료: 현재 연결의 인증 해제 확인")
         return True
     except (requests.RequestException, CanvasError) as error:
         reason = str(error) if isinstance(error, CanvasError) else type(error).__name__
