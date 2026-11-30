@@ -64,6 +64,33 @@ def _handle_dialog(page, dialog, replace_existing):
         dialog.dismiss()
 
 
+def _logout_canvas(session):
+    """Use Canvas's official DELETE /logout and verify the original cookie."""
+    headers = {"Accept": "application/json", "Origin": BASE_URL, "Referer": BASE_URL + "/"}
+    token = next((cookie.value for cookie in session.cookies if cookie.name == "_csrf_token"
+                  and cookie.domain.lstrip(".") == "canvas.donga.ac.kr"), None)
+    if token:
+        headers["X-CSRF-Token"] = unquote(token)
+    try:
+        # Probe with the original cookie: clearing only the local cookie must
+        # not be mistaken for server-side session termination.
+        with requests.Session() as probe:
+            probe.cookies.update(session.cookies)
+            response = session.delete(BASE_URL + "/logout", headers=headers,
+                                      timeout=(5, 20), allow_redirects=False)
+            if response.status_code not in (200, 204, 302, 303):
+                raise CanvasError(f"LMS 로그아웃 HTTP 오류: {response.status_code}")
+            verified = probe.get(BASE_URL + "/api/v1/users/self/profile", timeout=(5, 20),
+                                 allow_redirects=False, headers={"Accept": "application/json"})
+            if verified.status_code not in (401, 403):
+                raise CanvasError("LMS 서버의 세션 종료를 확인하지 못했습니다")
+        print("✅ [Canvas] 조회 후 로그아웃 완료: 기존 세션의 인증 해제 확인")
+        return True
+    except (requests.RequestException, CanvasError):
+        print("⚠️ [Canvas] 로그아웃 확인 실패: 접속 연결은 닫지만 서버 세션 종료는 확인되지 않음")
+        return False
+
+
 def _verified_proxy_transport(context):
     """Use Playwright's TLS-verifying HTTP client with the platform CA bundle.
 
@@ -108,6 +135,7 @@ def sso_session(username, password, replace_existing=None):
     if replace_existing is None:
         replace_existing = os.environ.get("CANVAS_REPLACE_SESSION", "false").lower() == "true"
     session = requests.Session()
+    authenticated = False
     try:
         with sync_playwright() as playwright:
             options = {"headless": True}
@@ -175,6 +203,9 @@ def sso_session(username, password, replace_existing=None):
         user, _ = CanvasClient(session)._get("/api/v1/users/self/profile")
         if not isinstance(user, dict) or not user.get("id"):
             raise CanvasError("Canvas 로그인 후 사용자 확인에 실패했습니다")
+        authenticated = True
         yield session
     finally:
+        if authenticated:
+            _logout_canvas(session)
         session.close()

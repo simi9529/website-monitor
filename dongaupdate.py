@@ -280,9 +280,10 @@ def check_canvas_board(state, now=None):
     if not username or not password:
         print("⏭ [Canvas] CANVAS_ID 또는 CANVAS_PW 미설정 → 스킵")
         return
+    injected_now = now
     now = now or datetime.now(timezone.utc)
     try:
-        last_attempt = datetime.fromisoformat(state.get("canvas_login_last_attempt_at", ""))
+        last_attempt = datetime.fromisoformat(state.get("canvas_login_last_finished_at") or state.get("canvas_login_last_attempt_at", ""))
         if last_attempt.tzinfo is not None and now - last_attempt < timedelta(minutes=30):
             print("⏭ [Canvas] 마지막 로그인 시도 후 30분 미경과 → 이번 회차 건너뜀")
             return
@@ -296,6 +297,8 @@ def check_canvas_board(state, now=None):
             monitor_canvas(CanvasClient(session), state, send_email, material_courses=("137766",))
     except CanvasError as error:
         print(f"⚠️ [Canvas] {error}")
+    finally:
+        state["canvas_login_last_finished_at"] = (injected_now or datetime.now(timezone.utc)).isoformat()
 
 
 def send_latest_canvas():

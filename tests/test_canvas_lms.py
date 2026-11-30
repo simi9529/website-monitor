@@ -304,6 +304,15 @@ class CanvasIntegrationTests(unittest.TestCase):
         self.app.check_canvas_board(restored, now=NOW + timedelta(minutes=30))
         self.assertEqual(self.login.call_count, 2)
 
+    def test_wait_is_measured_from_previous_session_end(self):
+        state = {'canvas_login_last_attempt_at': (NOW - timedelta(minutes=2)).isoformat(),
+                 'canvas_login_last_finished_at': NOW.isoformat()}
+        with patch('dongaupdate.monitor_canvas'):
+            self.app.check_canvas_board(state, now=NOW + timedelta(minutes=29))
+            self.login.assert_not_called()
+            self.app.check_canvas_board(state, now=NOW + timedelta(minutes=30))
+            self.login.assert_called_once()
+
     def test_test_digest_contains_latest_item_from_each_area(self):
         old = Notification("공지사항", "이전 공지", "https://canvas.donga.ac.kr/old", NOW - timedelta(days=1))
         notice = Notification("공지사항", "최신 공지", "https://canvas.donga.ac.kr/notice", NOW)
@@ -332,6 +341,30 @@ class CanvasIntegrationTests(unittest.TestCase):
 
 
 class LoginDiagnosticsTests(unittest.TestCase):
+    def test_server_logout_preserves_original_cookie_for_verification(self):
+        from canvas_sso import _logout_canvas
+        session = MagicMock()
+        session.cookies = requests.cookies.RequestsCookieJar()
+        session.cookies.set('_csrf_token', 'csrf%2Bvalue', domain='canvas.donga.ac.kr')
+        session.delete.return_value.status_code = 302
+        with patch('canvas_sso.requests.Session') as factory, contextlib.redirect_stdout(io.StringIO()):
+            probe = factory.return_value.__enter__.return_value
+            probe.get.return_value.status_code = 401
+            self.assertTrue(_logout_canvas(session))
+            probe.cookies.update.assert_called_once_with(session.cookies)
+        self.assertEqual(session.delete.call_args.args[0], 'https://canvas.donga.ac.kr/logout')
+        self.assertEqual(session.delete.call_args.kwargs['headers']['X-CSRF-Token'], 'csrf+value')
+        self.assertFalse(session.delete.call_args.kwargs['allow_redirects'])
+
+    def test_logout_does_not_claim_success_when_old_cookie_still_authenticates(self):
+        from canvas_sso import _logout_canvas
+        session = MagicMock()
+        session.cookies = []
+        session.delete.return_value.status_code = 302
+        with patch('canvas_sso.requests.Session') as factory, contextlib.redirect_stdout(io.StringIO()):
+            factory.return_value.__enter__.return_value.get.return_value.status_code = 200
+            self.assertFalse(_logout_canvas(session))
+
     def test_only_authorized_school_duplicate_login_confirmation_is_accepted(self):
         from canvas_sso import _handle_dialog
         for allowed, host, kind, message, accept in [
