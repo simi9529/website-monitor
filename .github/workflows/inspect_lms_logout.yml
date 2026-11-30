@@ -25,9 +25,11 @@ jobs:
           from canvas_sso import sso_session
           from canvas_lms import BASE_URL
           with sso_session(os.environ['CANVAS_ID'],os.environ['CANVAS_PW']) as session:
-              response=session.get(BASE_URL+'/',timeout=20)
-              print('DASHBOARD_HTTP',response.status_code)
+              response=session.get(BASE_URL+'/',timeout=20,headers={'Accept':'text/html'})
+              print('DASHBOARD_HTTP',response.status_code,'TYPE',response.headers.get('content-type'),'PATH',urlsplit(response.url).path)
               soup=BeautifulSoup(response.text,'html.parser')
+              for script in soup.select('script[src]'):
+                  p=urlsplit(script['src']);print('SCRIPT',p.hostname,p.path)
               for element in soup.select('a[href],form[action]'):
                   value=element.get('href') or element.get('action') or ''
                   if 'logout' in value.lower() or '로그아웃' in element.get_text():
