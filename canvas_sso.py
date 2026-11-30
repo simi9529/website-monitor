@@ -86,8 +86,9 @@ def _logout_canvas(session):
                 raise CanvasError("LMS 서버의 세션 종료를 확인하지 못했습니다")
         print("✅ [Canvas] 조회 후 로그아웃 완료: 기존 세션의 인증 해제 확인")
         return True
-    except (requests.RequestException, CanvasError):
-        print("⚠️ [Canvas] 로그아웃 확인 실패: 접속 연결은 닫지만 서버 세션 종료는 확인되지 않음")
+    except (requests.RequestException, CanvasError) as error:
+        reason = str(error) if isinstance(error, CanvasError) else type(error).__name__
+        print(f"⚠️ [Canvas] 로그아웃 확인 실패 ({reason}): 서버 세션 종료는 확인되지 않음")
         return False
 
 
