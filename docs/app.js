@@ -106,8 +106,8 @@ $("test").addEventListener("click", async () => {
   try {
     await registration.showNotification("알림 표시 시험", {
       body: "이 기기에서 알림을 표시할 수 있습니다. 실제 서버 연결은 GitHub의 test_push로 확인하세요.",
-      tag: "local-test", icon: new URL("notification-icon.png", location.href).href,
-      badge: new URL("notification-badge.png", location.href).href,
+      tag: "local-test", icon: new URL("notification-won.png", location.href).href,
+      badge: new URL("notification-won-badge.png", location.href).href,
       data: { links: [{ url: location.href, title: "알림 설정" }] },
       actions: [{ action: "open-link", title: "링크 바로가기" }],
     });
