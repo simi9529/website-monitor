@@ -66,12 +66,14 @@ def payloads(subject, body, items=None):
         links = [{"title": subject[:120], "url": PAGE_URL}]
     if items is None:
         items = [{"title": subject, "body": body[:200], "links": links}]
+    brand = "donga" if re.match(r"^\[동아대(?: Canvas)?\]", subject) else "won"
     result = []
     for item in items:
         post_links = item.get("links", [])
         if not post_links or any(not _web_url(link.get("url", "")) for link in post_links):
             raise PushError("게시글 알림의 링크 형식을 확인하세요")
-        data = {"title": item["title"][:120], "body": item.get("body", subject)[:250], "links": post_links}
+        data = {"title": item["title"][:120], "body": item.get("body", subject)[:250],
+                "links": post_links, "brand": brand}
         identity = item.get("id") or json.dumps(data, sort_keys=True)
         data["tag"] = hashlib.sha256(identity.encode()).hexdigest()[:24]
         encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"))

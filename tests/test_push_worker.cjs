@@ -64,3 +64,23 @@ test('a compressed post still produces one notification containing all its links
   assert.equal(notifications.length, 1);
   assert.equal(notifications[0].options.data.links.length, 30);
 });
+
+test('Dong-A has a D icon and badge while Ewha retains the won artwork', async () => {
+  const { handlers, notifications } = worker();
+  for (const payload of [
+    { title: '기말시험 안내', body: '동아대 law 학사공지', brand: 'donga' },
+    { title: '강의 공지', body: '수업 자료 안내', brand: 'donga' },
+    { title: '기말시험 안내', body: '동아대 law 학사공지' },
+    { title: '동아대 근처 과외', body: '이화이언 life/66', brand: 'won' },
+  ]) {
+    let done;
+    handlers.push({ data: { json: () => payload }, waitUntil: (value) => { done = value; } });
+    await done;
+  }
+  for (const notice of notifications.slice(0, 3)) {
+    assert.match(notice.options.icon, /notification-donga\.png$/);
+    assert.match(notice.options.badge, /notification-donga-badge\.png$/);
+  }
+  assert.match(notifications[3].options.icon, /notification-won\.png$/);
+  assert.match(notifications[3].options.badge, /notification-won-badge\.png$/);
+});
