@@ -116,53 +116,111 @@ def safe_get(url, name, retries=3):
 # ======================
 # 동아대 게시판 체크
 # ======================
-def check_donga_board(board, state):
-    print(f"🔍 [{board['name']}] 확인 중...")
+# 기존 번호글 기준은 보존하고, 오늘부터 올라오는 상단 고정 공지는
+# 게시판별로 처리한 글 ID를 별도 기록한다.
+DONGA_PINNED_FROM = (2026, 12, 8)
+DONGA_SEEN_KEY = "donga_seen_notices_v1"
 
-    res = safe_get(board["url"], board["name"])
+
+def _donga_row_date(row):
+    for cell in row.find_all("td", recursive=False):
+        if "subject" in cell.get("class", []):
+            continue
+        match = re.fullmatch(
+            r"(20\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?",
+            cell.get_text(" ", strip=True),
+        )
+        if match:
+            return tuple(map(int, match.groups()))
+    return None
+
+
+def check_donga_board(board, state):
+    name = board["name"]
+    print(f"🔍 [{name}] 확인 중...")
+    res = safe_get(board["url"], name)
     if res is None or res.status_code != 200:
         return
 
     soup = BeautifulSoup(res.text, "html.parser")
-    rows = soup.select("table.bdListTbl tbody tr")
-    posts = {}
-    for row in rows:
+    regular, pinned = {}, {}
+    for row in soup.select("table.bdListTbl tbody tr"):
         num_td = row.select_one("td.num")
         subject_a = row.select_one("td.subject a")
-
         if not num_td or not subject_a:
             continue
-
-        num = num_td.text.strip()
-
-        # 공지 제외
-        if not num.isdigit():
+        num = num_td.get_text(strip=True)
+        is_pinned = num in ("공지", "공지사항")
+        if not (num.isdigit() or is_pinned):
             continue
-
         href = subject_a.get("href", "")
-        if "board_seq=" not in href:
-            continue
-
         board_seq = parse_qs(urlsplit(href).query).get("board_seq", [""])[0]
         if not board_seq.isdigit():
             continue
-        title = subject_a.text.strip()
-        link = urljoin(board["url"], href)
-        posts[int(board_seq)] = (num, title, link)
-    last_seq = state.get(board["name"])
-    if not posts:
+        seq = int(board_seq)
+        post = (num, subject_a.get_text(strip=True), urljoin(board["url"], href))
+        if is_pinned:
+            pinned[seq] = (post, _donga_row_date(row))
+        else:
+            regular[seq] = post
+
+    if not (regular or pinned):
         return
-    pending = ([max(posts)] if last_seq is None else
-               [seq for seq in sorted(posts) if seq > int(last_seq)])
-    for seq in pending:
-        num, title, link = posts[seq]
-        body = f"[{board['name']}]\n\n번호: {num}\n제목: {title}\n\n링크: {link}"
-        send_email(f"[동아대] {board['name']} 새 글", body,
-                   push_items=[{"id": link, "title": title, "body": board['name'],
+
+    seen_by_board = state.setdefault(DONGA_SEEN_KEY, {})
+    first_run = name not in seen_by_board
+    seen = set(seen_by_board.get(name, []))
+    previous = state.get(name)
+    last_seq = int(previous) if str(previous).isdigit() else None
+    if first_run and last_seq is not None:
+        # These visible numbered posts were already covered by the old cursor.
+        # If they are subsequently pinned, do not notify about them again.
+        seen.update(seq for seq in regular if seq <= last_seq)
+
+    def notify(seq, post, *, is_pinned=False):
+        num, title, link = post
+        body = f"[{name}]\n\n번호: {num}\n제목: {title}\n\n링크: {link}"
+        label = "새 고정 공지" if is_pinned else "새 글"
+        send_email(f"[동아대] {name} {label}", body,
+                   push_items=[{"id": link, "title": title, "body": name,
                                 "links": [{"title": title, "url": link}]}])
-        state[board["name"]] = str(seq)
-    if not pending:
-        print("🔁 변화 없음")
+        seen.add(seq)
+        print(f"✅ [{name}] {label} 알림 발송 완료 (board_seq={seq})")
+
+    sent = 0
+    try:
+        for seq, (post, date) in sorted(pinned.items()):
+            if seq in seen:
+                continue
+            if date is None:
+                print(f"⚠️ [{name}] 고정 공지 등록일을 읽지 못함 (board_seq={seq})")
+                continue
+            if date < DONGA_PINNED_FROM:
+                seen.add(seq)
+                continue
+            try:
+                notify(seq, post, is_pinned=True)
+                sent += 1
+            except Exception:
+                print(f"⚠️ [{name}] 고정 공지 알림 실패 → 다음 회차 재시도 (board_seq={seq})")
+
+        pending = ([max(regular)] if regular and last_seq is None else
+                   [seq for seq in sorted(regular) if last_seq is not None and seq > last_seq])
+        for seq in pending:
+            if seq in pinned and seq not in seen:
+                # An item that occurs in both lists stays on the pinned path.
+                # The numbered cursor can progress without losing the retry.
+                state[name] = str(seq)
+                continue
+            if seq not in seen:
+                notify(seq, regular[seq])
+                sent += 1
+            state[name] = str(seq)
+    finally:
+        seen_by_board[name] = sorted(seen)
+
+    if not sent:
+        print("🔁 새 알림 없음")
 
 # ======================
 # 유튜브 커뮤니티 체크 (신규)
