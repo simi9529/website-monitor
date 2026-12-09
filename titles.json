@@ -25,7 +25,7 @@
         "139496:295234",
         "139496:295958"
       ],
-      "checked_at": "2026-12-09T22:31:05.156117+00:00"
+      "checked_at": "2026-12-09T23:01:40.785080+00:00"
     },
     "messages": {
       "conversations": {
@@ -464,7 +464,7 @@
           "last_message_id": 4981018
         }
       },
-      "checked_at": "2026-12-09T22:31:07.136960+00:00"
+      "checked_at": "2026-12-09T23:01:42.391967+00:00"
     },
     "materials_137766": {
       "seen_ids": [
@@ -501,7 +501,7 @@
         "8190285",
         "8193155"
       ],
-      "checked_at": "2026-12-09T22:31:08.616639+00:00"
+      "checked_at": "2026-12-09T23:01:43.612709+00:00"
     }
   },
   "youtube_공모주투자의법칙": "UgkxdudnPD02LqHe70vVp9aAx9rpC67gKxLv",
@@ -530,14 +530,15 @@
       "dETN_ji3i-U"
     ]
   },
-  "canvas_login_last_attempt_at": "2026-12-09T22:30:50.056132+00:00",
-  "canvas_login_last_finished_at": "2026-12-09T22:31:10.322344+00:00",
+  "canvas_login_last_attempt_at": "2026-12-09T23:01:23.714946+00:00",
+  "canvas_login_last_finished_at": "2026-12-09T23:01:44.853361+00:00",
   "youtube_live_UCRrRALymR3fxeU5f7GkLuVA": {
     "notified_ids": [
       "BJ7hB-doNlE",
       "aNG3r2NoRBw",
       "7F4SA6Ov7_I",
-      "GdGPZLc3gLs"
+      "GdGPZLc3gLs",
+      "o-GB0GX24FA"
     ]
   },
   "donga_seen_notices_v1": {
