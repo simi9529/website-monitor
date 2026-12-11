@@ -45,6 +45,11 @@ DONGA_BOARDS = [
     {
         "name": "동아대 law 특강및 모의고사",
         "url": "https://law.donga.ac.kr/law/CMS/Board/Board.do?mCode=MN059"
+    },
+    {
+        "name": "동아대 law 변호사시험",
+        "url": "https://law.donga.ac.kr/law/CMS/Board/Board.do?mCode=MN069",
+        "quiet_first_run": True,
     }
 ]
 
@@ -169,6 +174,15 @@ def check_donga_board(board, state):
 
     seen_by_board = state.setdefault(DONGA_SEEN_KEY, {})
     first_run = name not in seen_by_board
+    if first_run and board.get("quiet_first_run") and name not in state:
+        # Start from the current list without notifying about pre-existing posts.
+        # The numeric checkpoint also covers older regular posts not on page 1.
+        seen_by_board[name] = sorted(set(regular) | set(pinned))
+        if regular:
+            state[name] = str(max(regular))
+        print(f"✅ [{name}] 최초 확인 완료 → 다음 새 글부터 알림")
+        return
+
     seen = set(seen_by_board.get(name, []))
     previous = state.get(name)
     last_seq = int(previous) if str(previous).isdigit() else None
