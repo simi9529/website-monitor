@@ -56,6 +56,7 @@ DONGA_BOARDS = [
         "url": "https://law.donga.ac.kr/law/CMS/Board/Board.do?mCode=MN049",
         "quiet_first_run": True,
         "title_keywords": ("검찰", "심화"),
+        "kst_check_minutes": (9 * 60, 17 * 60),
     }
 ]
 
@@ -148,6 +149,13 @@ def _donga_row_date(row):
 
 def check_donga_board(board, state):
     name = board["name"]
+    window = board.get("kst_check_minutes")
+    if window:
+        now_kst = datetime.now(timezone(timedelta(hours=9)))
+        minute = now_kst.hour * 60 + now_kst.minute
+        if not window[0] <= minute <= window[1]:
+            print(f"⏸️ [{name}] 확인 시간 외 → 다음 확인 시간까지 스킵")
+            return
     print(f"🔍 [{name}] 확인 중...")
     res = safe_get(board["url"], name)
     if res is None or res.status_code != 200:
