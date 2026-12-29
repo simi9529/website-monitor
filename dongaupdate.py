@@ -55,7 +55,7 @@ DONGA_BOARDS = [
         "name": "동아대 law 실무수습 (검찰)",
         "url": "https://law.donga.ac.kr/law/CMS/Board/Board.do?mCode=MN049",
         "quiet_first_run": True,
-        "title_keyword": "검찰",
+        "title_keywords": ("검찰", "심화"),
     }
 ]
 
@@ -199,8 +199,8 @@ def check_donga_board(board, state):
 
     def notify(seq, post, *, is_pinned=False):
         num, title, link = post
-        keyword = board.get("title_keyword")
-        if keyword and keyword not in title:
+        keywords = board.get("title_keywords", ())
+        if keywords and not any(keyword in title for keyword in keywords):
             seen.add(seq)
             return False
         body = f"[{name}]\n\n번호: {num}\n제목: {title}\n\n링크: {link}"
