@@ -25,7 +25,7 @@
         "139496:295234",
         "139496:295958"
       ],
-      "checked_at": "2026-12-29T14:55:52.984880+00:00"
+      "checked_at": "2026-12-29T15:30:51.286139+00:00"
     },
     "messages": {
       "conversations": {
@@ -462,9 +462,37 @@
             1
           ],
           "last_message_id": 4981018
+        },
+        "4146812": {
+          "signature": [
+            "2026-12-29T15:13:58Z",
+            1
+          ],
+          "last_message_id": 5331433
+        },
+        "4134888": {
+          "signature": [
+            "2026-12-29T15:10:35Z",
+            1
+          ],
+          "last_message_id": 5319389
+        },
+        "4122867": {
+          "signature": [
+            "2026-12-29T15:06:57Z",
+            1
+          ],
+          "last_message_id": 5307246
+        },
+        "4109886": {
+          "signature": [
+            "2026-12-29T15:02:56Z",
+            1
+          ],
+          "last_message_id": 5294134
         }
       },
-      "checked_at": "2026-12-29T14:55:54.358236+00:00"
+      "checked_at": "2026-12-29T15:30:53.176031+00:00"
     },
     "materials_137766": {
       "seen_ids": [
@@ -501,7 +529,7 @@
         "8190285",
         "8193155"
       ],
-      "checked_at": "2026-12-29T14:55:55.628675+00:00"
+      "checked_at": "2026-12-29T15:30:56.460888+00:00"
     }
   },
   "youtube_공모주투자의법칙": "UgkxdudnPD02LqHe70vVp9aAx9rpC67gKxLv",
@@ -530,8 +558,8 @@
       "dETN_ji3i-U"
     ]
   },
-  "canvas_login_last_attempt_at": "2026-12-29T14:55:39.551984+00:00",
-  "canvas_login_last_finished_at": "2026-12-29T14:55:56.783376+00:00",
+  "canvas_login_last_attempt_at": "2026-12-29T15:30:37.085311+00:00",
+  "canvas_login_last_finished_at": "2026-12-29T15:30:59.290724+00:00",
   "youtube_live_UCRrRALymR3fxeU5f7GkLuVA": {
     "notified_ids": [
       "BJ7hB-doNlE",
