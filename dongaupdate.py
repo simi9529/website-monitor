@@ -50,6 +50,12 @@ DONGA_BOARDS = [
         "name": "동아대 law 변호사시험",
         "url": "https://law.donga.ac.kr/law/CMS/Board/Board.do?mCode=MN069",
         "quiet_first_run": True,
+    },
+    {
+        "name": "동아대 law 실무수습 (검찰)",
+        "url": "https://law.donga.ac.kr/law/CMS/Board/Board.do?mCode=MN049",
+        "quiet_first_run": True,
+        "title_keyword": "검찰",
     }
 ]
 
@@ -193,6 +199,10 @@ def check_donga_board(board, state):
 
     def notify(seq, post, *, is_pinned=False):
         num, title, link = post
+        keyword = board.get("title_keyword")
+        if keyword and keyword not in title:
+            seen.add(seq)
+            return False
         body = f"[{name}]\n\n번호: {num}\n제목: {title}\n\n링크: {link}"
         label = "새 고정 공지" if is_pinned else "새 글"
         send_email(f"[동아대] {name} {label}", body,
@@ -200,6 +210,7 @@ def check_donga_board(board, state):
                                 "links": [{"title": title, "url": link}]}])
         seen.add(seq)
         print(f"✅ [{name}] {label} 알림 발송 완료 (board_seq={seq})")
+        return True
 
     sent = 0
     try:
@@ -213,8 +224,7 @@ def check_donga_board(board, state):
                 seen.add(seq)
                 continue
             try:
-                notify(seq, post, is_pinned=True)
-                sent += 1
+                sent += int(notify(seq, post, is_pinned=True))
             except Exception:
                 print(f"⚠️ [{name}] 고정 공지 알림 실패 → 다음 회차 재시도 (board_seq={seq})")
 
@@ -227,8 +237,7 @@ def check_donga_board(board, state):
                 state[name] = str(seq)
                 continue
             if seq not in seen:
-                notify(seq, regular[seq])
-                sent += 1
+                sent += int(notify(seq, regular[seq]))
             state[name] = str(seq)
     finally:
         seen_by_board[name] = sorted(seen)
